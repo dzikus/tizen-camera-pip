@@ -338,7 +338,23 @@ function fuseNoteAttempt() {
             report('tvwindow-fuse', { failures: n });
         }
         window.localStorage.setItem(ATTEMPT_KEY, String(new Date().getTime()));
+        fuseArmed = true;
     } catch (e) { /* no storage, no fuse */ }
+}
+
+/*
+ * Only an unload by the platform may leave the attempt mark behind. A run that
+ * is closed - RETURN, the countdown, an action - or relaunched while on screen
+ * inside tvWindowSettleMs survived the video plane too. Counting those blew the
+ * fuse after two quick closes, and a blown fuse never touches the plane again,
+ * so it never resets: fullscreen from then on, through reinstalls.
+ */
+var fuseArmed = false;
+
+function fuseCleanEnd() {
+    if (!fuseArmed) { return; }
+    fuseArmed = false;
+    fuseSurvived();
 }
 
 function fuseSurvived() {
@@ -1417,6 +1433,7 @@ function quit(reason) {
     if (quitting) { return; }
     quitting = true;
     log('closing (' + reason + ')');
+    fuseCleanEnd();
     // A closed run leaves nothing to carry: whatever comes next is a real
     // launch and its own probe can see past us.
     clearOnScreen();
@@ -2064,6 +2081,9 @@ window.onload = boot;
 window.addEventListener('appcontrol', function () {
     if (quitting) { return; }
     log('relaunched');
+    // Still alive, so the plane did not kill us. Recorded here because
+    // clearAllTimers() is about to drop the pending fuseSurvived() timer.
+    fuseCleanEnd();
     clearAllTimers();
     // The player is still PLAYING from the first launch, and open() on it
     // throws. The foreground probe is deliberately not repeated: we are
