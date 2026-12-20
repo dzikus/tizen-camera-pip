@@ -345,16 +345,17 @@ function fuseNoteAttempt() {
 /*
  * Only an unload by the platform may leave the attempt mark behind. A run that
  * is closed - RETURN, the countdown, an action - or relaunched while on screen
- * inside tvWindowSettleMs survived the video plane too. Counting those blew the
- * fuse after two quick closes, and a blown fuse never touches the plane again,
- * so it never resets: fullscreen from then on, through reinstalls.
+ * inside tvWindowSettleMs is not counted, and the count stays as it was.
+ * Counting those blew the fuse after two quick closes, and a blown fuse never
+ * touches the plane again, so it never resets: fullscreen from then on, through
+ * reinstalls.
  */
 var fuseArmed = false;
 
 function fuseCleanEnd() {
     if (!fuseArmed) { return; }
     fuseArmed = false;
-    fuseSurvived();
+    try { window.localStorage.removeItem(ATTEMPT_KEY); } catch (e) { /* ignore */ }
 }
 
 function fuseSurvived() {
