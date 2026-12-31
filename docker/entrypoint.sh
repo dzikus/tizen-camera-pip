@@ -134,7 +134,7 @@ prepare_source() {
         echo "No config.xml under ${src} - mount the repository at /work." >&2
         exit 1
     fi
-    cp -r "${src}" "${build}/app"
+    cp -R "${src}" "${build}/app"
     rewrite_manifest "${build}/app/config.xml" "$3" "$4"
     cd "${build}/app"
     if [ -f config.yaml ]; then
